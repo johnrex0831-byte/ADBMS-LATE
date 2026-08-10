@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ER Diagram — Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="container">
+      <a href="index.html" class="back-link">← Back to Home</a>
+      <span class="page-title">ER Diagram</span>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="container">
+      <div class="content-box">
+        <h2>Entity-Relationship Diagram</h2>
+        <p>Campus Lost &amp; Found system with four main entities: USER, ITEM, CATEGORY, and CLAIM.</p>
+
+        <iframe
+          class="diagram-frame"
+          src="erdiagram/Untitled%20Diagram.drawio.html"
+          title="ER Diagram">
+        </iframe>
+      </div>
+
+      <div class="content-box">
+        <h2>Entities &amp; Relationships</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Entity</th>
+                <th>Attributes</th>
+                <th>Relationship</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>USER</strong></td>
+                <td>UniqueID (PK), FirstName, LastName, Email, Password, Role</td>
+                <td>One user submits many items (1:M)</td>
+              </tr>
+              <tr>
+                <td><strong>ITEM</strong></td>
+                <td>ItemID (PK), UserID (FK), CategoryID (FK), ItemName, Description, LocationFound, DateFound, ImagePath, Status</td>
+                <td>Belongs to one category; has many claims</td>
+              </tr>
+              <tr>
+                <td><strong>CATEGORY</strong></td>
+                <td>CategoryID (PK), CategoryName</td>
+                <td>One category has many items (1:M)</td>
+              </tr>
+              <tr>
+                <td><strong>CLAIM</strong></td>
+                <td>ClaimID (PK), ItemID (FK), StudentID (FK), ClaimDate, ClaimStatus</td>
+                <td>Student claims one item (M:1)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="content-box">
+        <h2>Diagram Overview</h2>
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+erDiagram
+    USER ||--o{ ITEM : submits
+    CATEGORY ||--o{ ITEM : contains
+    ITEM ||--o{ CLAIM : has
+    USER ||--o{ CLAIM : files
+
+    USER {
+        int UniqueID PK
+        string FirstName
+        string LastName
+        string Email
+        string Password
+        string Role
+    }
+    CATEGORY {
+        int CategoryID PK
+        string CategoryName
+    }
+    ITEM {
+        int ItemID PK
+        int UserID FK
+        int CategoryID FK
+        string ItemName
+        string Status
+        string ImagePath
+    }
+    CLAIM {
+        int ClaimID PK
+        int ItemID FK
+        int StudentID FK
+        string ClaimStatus
+    }
+          </pre>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="page-footer">Campus Lost &amp; Found — Database Project</footer>
+
+  <script>mermaid.initialize({ startOnLoad: true, theme: "neutral" });</script>
+</body>
+</html>

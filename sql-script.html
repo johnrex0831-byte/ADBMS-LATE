@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQL Script — Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="container">
+      <a href="index.html" class="back-link">← Back to Home</a>
+      <span class="page-title">SQL Script</span>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="container">
+      <div class="content-box">
+        <h2>MySQL Script (XAMPP / phpMyAdmin)</h2>
+        <p>Database: <strong>campus_lost_found</strong></p>
+
+        <pre><code>-- ============================================================
+-- Campus Lost & Found System - 3NF Database Schema
+-- Compatible with: XAMPP (MySQL / MariaDB) + phpMyAdmin
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS campus_lost_found
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE campus_lost_found;
+
+CREATE TABLE roles (
+  role_id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  role_name     VARCHAR(50)  NOT NULL UNIQUE,
+  description   VARCHAR(255) NULL,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE item_statuses (
+  status_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  status_name   VARCHAR(50)  NOT NULL UNIQUE,
+  display_color VARCHAR(20)  NOT NULL COMMENT 'UI color: yellow, green, etc.',
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE claim_statuses (
+  claim_status_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  status_name     VARCHAR(50) NOT NULL UNIQUE,
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE categories (
+  category_id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category_name VARCHAR(100) NOT NULL UNIQUE,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE users (
+  user_id       INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  first_name    VARCHAR(100) NOT NULL,
+  last_name     VARCHAR(100) NOT NULL,
+  email         VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL COMMENT 'Store hashed password, not plain text',
+  role_id       INT UNSIGNED NOT NULL,
+  is_active     TINYINT(1) NOT NULL DEFAULT 1,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_users_role
+    FOREIGN KEY (role_id) REFERENCES roles (role_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE items (
+  item_id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  reported_by_id    INT UNSIGNED NOT NULL COMMENT 'Staff/Admin who uploaded the found item',
+  category_id       INT UNSIGNED NOT NULL,
+  status_id         INT UNSIGNED NOT NULL,
+  item_name         VARCHAR(150) NOT NULL,
+  description       TEXT NULL,
+  location_found    VARCHAR(255) NOT NULL,
+  date_found        DATE NOT NULL,
+  image_path        VARCHAR(500) NULL COMMENT 'Relative path to uploaded image file',
+  created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_items_reported_by
+    FOREIGN KEY (reported_by_id) REFERENCES users (user_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_items_category
+    FOREIGN KEY (category_id) REFERENCES categories (category_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_items_status
+    FOREIGN KEY (status_id) REFERENCES item_statuses (status_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  INDEX idx_items_search (item_name, location_found, date_found),
+  INDEX idx_items_category (category_id),
+  INDEX idx_items_status (status_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE claims (
+  claim_id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  item_id           INT UNSIGNED NOT NULL,
+  claimant_id       INT UNSIGNED NOT NULL COMMENT 'Student who filed the claim',
+  claim_status_id   INT UNSIGNED NOT NULL,
+  claim_date        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  claim_notes       TEXT NULL,
+  reviewed_by_id    INT UNSIGNED NULL COMMENT 'Admin/Staff who approved or rejected',
+  reviewed_at       DATETIME NULL,
+  CONSTRAINT fk_claims_item
+    FOREIGN KEY (item_id) REFERENCES items (item_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_claims_claimant
+    FOREIGN KEY (claimant_id) REFERENCES users (user_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_claims_status
+    FOREIGN KEY (claim_status_id) REFERENCES claim_statuses (claim_status_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_claims_reviewer
+    FOREIGN KEY (reviewed_by_id) REFERENCES users (user_id)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  INDEX idx_claims_item (item_id),
+  INDEX idx_claims_claimant (claimant_id)
+) ENGINE=InnoDB;
+
+INSERT INTO roles (role_name, description) VALUES
+  ('Admin',   'Full system access, user management, reports'),
+  ('Staff',   'Upload found items, verify claims'),
+  ('Student', 'Search items and submit claims');
+
+INSERT INTO item_statuses (status_name, display_color) VALUES
+  ('Pending', '#FFC107'),
+  ('Claimed', '#28A745');
+
+INSERT INTO claim_statuses (status_name) VALUES
+  ('Pending'),
+  ('Approved'),
+  ('Rejected');
+
+INSERT INTO categories (category_name) VALUES
+  ('Electronics'),
+  ('Clothing'),
+  ('Documents'),
+  ('Accessories'),
+  ('Others');
+
+INSERT INTO users (first_name, last_name, email, password_hash, role_id) VALUES
+  ('System', 'Admin', 'admin@campus.edu',
+   '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1);
+
+CREATE OR REPLACE VIEW vw_items_list AS
+SELECT
+  i.item_id,
+  i.item_name,
+  i.description,
+  i.location_found,
+  i.date_found,
+  i.image_path,
+  c.category_name,
+  s.status_name,
+  s.display_color AS status_color,
+  CONCAT(u.first_name, ' ', u.last_name) AS reported_by,
+  i.created_at
+FROM items i
+JOIN categories c     ON i.category_id = c.category_id
+JOIN item_statuses s  ON i.status_id = s.status_id
+JOIN users u          ON i.reported_by_id = u.user_id;
+
+CREATE OR REPLACE VIEW vw_claims_detail AS
+SELECT
+  cl.claim_id,
+  cl.claim_date,
+  cs.status_name AS claim_status,
+  i.item_id,
+  i.item_name,
+  ist.status_name AS item_status,
+  ist.display_color AS item_status_color,
+  CONCAT(st.first_name, ' ', st.last_name) AS claimant_name,
+  st.email AS claimant_email,
+  CONCAT(rv.first_name, ' ', rv.last_name) AS reviewed_by,
+  cl.reviewed_at,
+  cl.claim_notes
+FROM claims cl
+JOIN items i              ON cl.item_id = i.item_id
+JOIN item_statuses ist    ON i.status_id = ist.status_id
+JOIN claim_statuses cs    ON cl.claim_status_id = cs.claim_status_id
+JOIN users st             ON cl.claimant_id = st.user_id
+LEFT JOIN users rv        ON cl.reviewed_by_id = rv.user_id;</code></pre>
+      </div>
+    </div>
+  </main>
+
+  <footer class="page-footer">Campus Lost &amp; Found — Database Project</footer>
+</body>
+</html>

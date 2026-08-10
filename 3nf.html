@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3NF — Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="container">
+      <a href="index.html" class="back-link">← Back to Home</a>
+      <span class="page-title">Third Normal Form (3NF)</span>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="container">
+      <div class="content-box">
+        <h2>What is 3NF?</h2>
+        <p>
+          Third Normal Form removes transitive dependencies — when a non-key column depends on
+          another non-key column instead of the primary key. Lookup values like Role and Status
+          were moved into separate tables.
+        </p>
+      </div>
+
+      <div class="content-box">
+        <h2>Normalization Steps</h2>
+        <ol>
+          <li><strong>1NF</strong> — All values are atomic (one value per field, no repeating groups).</li>
+          <li><strong>2NF</strong> — Every column depends on the full primary key (no partial dependencies).</li>
+          <li><strong>3NF</strong> — No transitive dependencies. Role, Status, and ClaimStatus moved to lookup tables.</li>
+        </ol>
+      </div>
+
+      <div class="content-box">
+        <h2>Changes from ER to 3NF</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Original (ER)</th>
+                <th>3NF Solution</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>USER.Role (text)</td>
+                <td>users.role_id → roles table</td>
+              </tr>
+              <tr>
+                <td>ITEM.Status (text)</td>
+                <td>items.status_id → item_statuses table</td>
+              </tr>
+              <tr>
+                <td>CLAIM.ClaimStatus (text)</td>
+                <td>claims.claim_status_id → claim_statuses table</td>
+              </tr>
+              <tr>
+                <td>CLAIM.StudentID</td>
+                <td>claims.claimant_id → users table</td>
+              </tr>
+              <tr>
+                <td>USER.Password</td>
+                <td>users.password_hash (hashed for security)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="content-box">
+        <h2>3NF Tables (7 tables)</h2>
+
+        <h3>roles</h3>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Column</th><th>Type</th><th>Key</th></tr>
+            <tr><td>role_id</td><td>INT</td><td class="pk">PK</td></tr>
+            <tr><td>role_name</td><td>VARCHAR(50)</td><td>Admin, Staff, Student</td></tr>
+            <tr><td>description</td><td>VARCHAR(255)</td><td></td></tr>
+          </table>
+        </div>
+
+        <h3>users</h3>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Column</th><th>Type</th><th>Key</th></tr>
+            <tr><td>user_id</td><td>INT</td><td class="pk">PK</td></tr>
+            <tr><td>first_name, last_name</td><td>VARCHAR(100)</td><td></td></tr>
+            <tr><td>email</td><td>VARCHAR(255)</td><td>UNIQUE</td></tr>
+            <tr><td>password_hash</td><td>VARCHAR(255)</td><td></td></tr>
+            <tr><td>role_id</td><td>INT</td><td class="fk">FK → roles</td></tr>
+          </table>
+        </div>
+
+        <h3>categories</h3>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Column</th><th>Type</th><th>Key</th></tr>
+            <tr><td>category_id</td><td>INT</td><td class="pk">PK</td></tr>
+            <tr><td>category_name</td><td>VARCHAR(100)</td><td>UNIQUE</td></tr>
+          </table>
+        </div>
+
+        <h3>item_statuses</h3>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Column</th><th>Type</th><th>Key</th></tr>
+            <tr><td>status_id</td><td>INT</td><td class="pk">PK</td></tr>
+            <tr><td>status_name</td><td>VARCHAR(50)</td><td>Pending, Claimed</td></tr>
+            <tr><td>display_color</td><td>VARCHAR(20)</td><td>#FFC107 yellow, #28A745 green</td></tr>
+          </table>
+        </div>
+
+        <h3>items</h3>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Column</th><th>Type</th><th>Key</th></tr>
+            <tr><td>item_id</td><td>INT</td><td class="pk">PK</td></tr>
+            <tr><td>reported_by_id</td><td>INT</td><td class="fk">FK → users</td></tr>
+            <tr><td>category_id</td><td>INT</td><td class="fk">FK → categories</td></tr>
+            <tr><td>status_id</td><td>INT</td><td class="fk">FK → item_statuses</td></tr>
+            <tr><td>item_name, description</td><td>VARCHAR / TEXT</td><td></td></tr>
+            <tr><td>location_found, date_found</td><td>VARCHAR / DATE</td><td></td></tr>
+            <tr><td>image_path</td><td>VARCHAR(500)</td><td>Uploaded photo path</td></tr>
+          </table>
+        </div>
+
+        <h3>claim_statuses</h3>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Column</th><th>Type</th><th>Key</th></tr>
+            <tr><td>claim_status_id</td><td>INT</td><td class="pk">PK</td></tr>
+            <tr><td>status_name</td><td>VARCHAR(50)</td><td>Pending, Approved, Rejected</td></tr>
+          </table>
+        </div>
+
+        <h3>claims</h3>
+        <div class="table-wrap">
+          <table>
+            <tr><th>Column</th><th>Type</th><th>Key</th></tr>
+            <tr><td>claim_id</td><td>INT</td><td class="pk">PK</td></tr>
+            <tr><td>item_id</td><td>INT</td><td class="fk">FK → items</td></tr>
+            <tr><td>claimant_id</td><td>INT</td><td class="fk">FK → users</td></tr>
+            <tr><td>claim_status_id</td><td>INT</td><td class="fk">FK → claim_statuses</td></tr>
+            <tr><td>claim_date, claim_notes</td><td>DATETIME / TEXT</td><td></td></tr>
+            <tr><td>reviewed_by_id</td><td>INT</td><td class="fk">FK → users</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="content-box">
+        <h2>3NF Relationship Diagram</h2>
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+erDiagram
+    roles ||--o{ users : has
+    users ||--o{ items : reports
+    categories ||--o{ items : contains
+    item_statuses ||--o{ items : has
+    items ||--o{ claims : receives
+    users ||--o{ claims : files
+    claim_statuses ||--o{ claims : has
+          </pre>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="page-footer">Campus Lost &amp; Found — Database Project</footer>
+
+  <script>mermaid.initialize({ startOnLoad: true, theme: "neutral" });</script>
+</body>
+</html>
